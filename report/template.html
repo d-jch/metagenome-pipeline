@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>{{ sample_id }} — 宏基因组分析报告</title>
+<style>
+  :root {
+    --primary: #1a6fb5;
+    --primary-light: #e8f2fc;
+    --accent: #2ecc71;
+    --danger: #e74c3c;
+    --text: #2c3e50;
+    --text-muted: #7f8c8d;
+    --border: #dce3ea;
+    --bg: #f5f7fa;
+    --white: #ffffff;
+    --sidebar-w: 220px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "PingFang SC", "Microsoft YaHei", sans-serif; background: var(--bg); color: var(--text); display: flex; min-height: 100vh; }
+
+  /* Sidebar */
+  .sidebar {
+    width: var(--sidebar-w); min-width: var(--sidebar-w);
+    background: var(--white); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; position: fixed; top: 0; left: 0; height: 100vh; overflow-y: auto; z-index: 100;
+  }
+  .sidebar-logo { padding: 20px 16px 12px; border-bottom: 1px solid var(--border); }
+  .sidebar-logo .app-name { font-size: 13px; font-weight: 700; color: var(--primary); line-height: 1.3; }
+  .sidebar-logo .app-name-en { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+  .sidebar-logo .version { font-size: 10px; color: var(--text-muted); margin-top: 6px; }
+  .sidebar-logo .sample-badge {
+    margin-top: 10px; background: var(--primary-light); color: var(--primary);
+    font-size: 11px; font-weight: 600; padding: 4px 8px; border-radius: 4px; display: inline-block;
+  }
+  .nav-section { padding: 12px 0; }
+  .nav-section-title { font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.8px; padding: 0 16px 6px; }
+  .nav-item {
+    display: block; padding: 9px 16px; font-size: 13px; color: var(--text); text-decoration: none;
+    border-left: 3px solid transparent; transition: all 0.15s; cursor: pointer;
+  }
+  .nav-item:hover { background: var(--primary-light); color: var(--primary); }
+  .nav-item.active { background: var(--primary-light); color: var(--primary); border-left-color: var(--primary); font-weight: 600; }
+  .nav-item .nav-en { display: block; font-size: 10px; color: var(--text-muted); margin-top: 1px; }
+
+  /* Main content */
+  .main { margin-left: var(--sidebar-w); flex: 1; padding: 32px 36px; max-width: 1200px; }
+
+  /* Section */
+  .section { margin-bottom: 48px; scroll-margin-top: 24px; }
+  .section-header { margin-bottom: 20px; padding-bottom: 12px; border-bottom: 2px solid var(--primary); }
+  .section-title { font-size: 20px; font-weight: 700; color: var(--primary); }
+  .section-title-en { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 24px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead tr { background: var(--primary); color: var(--white); }
+  thead th { padding: 10px 14px; text-align: left; font-weight: 600; white-space: nowrap; }
+  thead th .th-cn { font-size: 11px; font-weight: 400; opacity: 0.85; display: block; }
+  tbody tr { border-bottom: 1px solid var(--border); }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:nth-child(even) { background: #f9fafb; }
+  tbody tr:hover { background: var(--primary-light); }
+  tbody td { padding: 9px 14px; }
+  .badge {
+    display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 10px;
+  }
+  .badge-bacteria { background: #dbeafe; color: #1d4ed8; }
+  .badge-virus { background: #fce7f3; color: #9d174d; }
+  .badge-fungi { background: #fef3c7; color: #92400e; }
+  .badge-y { background: #dcfce7; color: #166534; }
+  .badge-n { background: #f3f4f6; color: #6b7280; }
+
+  /* Tab selector */
+  .tab-bar { display: flex; gap: 4px; margin-bottom: 16px; border-bottom: 1px solid var(--border); }
+  .tab-btn {
+    padding: 8px 18px; font-size: 13px; background: none; border: none; border-bottom: 3px solid transparent;
+    cursor: pointer; color: var(--text-muted); transition: all 0.15s; font-family: inherit;
+  }
+  .tab-btn:hover { color: var(--primary); }
+  .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); font-weight: 600; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* QC stats table */
+  .qc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-bottom: 24px; }
+  .qc-item { background: var(--white); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; }
+  .qc-item .qc-label { font-size: 11px; color: var(--text-muted); }
+  .qc-item .qc-label-cn { font-size: 12px; color: var(--text-muted); }
+  .qc-item .qc-value { font-size: 20px; font-weight: 700; color: var(--text); margin-top: 4px; }
+
+  /* Abundance bar */
+  .abund-bar-wrap { width: 100px; background: #e5e7eb; border-radius: 4px; height: 8px; display: inline-block; vertical-align: middle; }
+  .abund-bar { background: var(--primary); height: 8px; border-radius: 4px; }
+
+  /* Krona embed */
+  .krona-wrap { border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .krona-wrap iframe { width: 100%; height: 580px; border: none; display: block; }
+
+  /* Summary paragraph */
+  .summary-box { background: var(--white); border: 1px solid var(--border); border-left: 4px solid var(--primary); border-radius: 6px; padding: 16px 20px; font-size: 14px; line-height: 1.7; margin-bottom: 24px; }
+  .summary-box h4 { font-size: 13px; font-weight: 700; margin-bottom: 6px; color: var(--primary); }
+
+  /* Footer */
+  .footer { margin-top: 60px; padding: 24px 0; border-top: 1px solid var(--border); font-size: 12px; color: var(--text-muted); }
+
+  @media (max-width: 768px) {
+    .sidebar { display: none; }
+    .main { margin-left: 0; padding: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ── Sidebar ─────────────────────────────────────────────────────────────── -->
+<nav class="sidebar">
+  <div class="sidebar-logo">
+    <div class="app-name">宏基因组分析报告</div>
+    <div class="app-name-en">Metagenome Analysis Report</div>
+    <div class="version">生成时间：{{ generated_at }}</div>
+    <div class="sample-badge">{{ sample_id }}</div>
+  </div>
+  <div class="nav-section">
+    <div class="nav-section-title">报告内容</div>
+    <a class="nav-item active" onclick="scrollToSection('sec-summary')">
+      整体信息
+      <span class="nav-en">Basic Summary</span>
+    </a>
+    <a class="nav-item" onclick="scrollToSection('sec-identification')">
+      识别结果
+      <span class="nav-en">Identification</span>
+    </a>
+    <a class="nav-item" onclick="scrollToSection('sec-krona')">
+      物种分布
+      <span class="nav-en">Taxonomy Chart</span>
+    </a>
+  </div>
+</nav>
+
+<!-- ── Main ───────────────────────────────────────────────────────────────── -->
+<main class="main">
+
+  <!-- 1. Basic Summary -->
+  <section class="section" id="sec-summary">
+    <div class="section-header">
+      <div class="section-title">整体信息</div>
+      <div class="section-title-en">Basic Summary</div>
+    </div>
+
+    <!-- QC detail table -->
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Sample <span class="th-cn">样本</span></th>
+            <th>Read Length <span class="th-cn">读长</span></th>
+            <th>Raw Reads <span class="th-cn">原始序列</span></th>
+            <th>Raw Bases <span class="th-cn">原始碱基</span></th>
+            <th>GC% <span class="th-cn">GC含量</span></th>
+            <th>Q20% <span class="th-cn">Q20</span></th>
+            <th>Q30% <span class="th-cn">Q30</span></th>
+            <th>Clean Reads <span class="th-cn">有效序列</span></th>
+            <th>Clean Bases <span class="th-cn">有效碱基</span></th>
+            <th>Host Read Pairs <span class="th-cn">宿主序列对数</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>{{ sample_id }}</td>
+            <td>{{ qc.read_length }} bp</td>
+            <td>{{ qc.raw_reads }}</td>
+            <td>{{ qc.raw_bases }}</td>
+            <td>{{ qc.gc }}</td>
+            <td>{{ qc.q20 }}</td>
+            <td>{{ qc.q30 }}</td>
+            <td>{{ qc.clean_reads }}</td>
+            <td>{{ qc.clean_bases }}</td>
+            <td>{{ qc.host_reads }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Classification summary -->
+    <div class="summary-box">
+      <h4>分析摘要 / Analysis Summary</h4>
+      样本 <strong>{{ sample_id }}</strong> 共获得 <strong>{{ qc.clean_reads }}</strong> 条有效序列，
+      共识别 <strong>{{ classification.total_species }}</strong> 个物种（种水平，已过滤宿主序列），
+      其中细菌 <strong>{{ classification.bacteria }}</strong> 种、病毒 <strong>{{ classification.viruses }}</strong> 种、
+      真菌 <strong>{{ classification.fungi }}</strong> 种、古菌 <strong>{{ classification.archaea }}</strong> 种、
+      原虫 <strong>{{ classification.protozoa }}</strong> 种、后生动物 <strong>{{ classification.metazoa }}</strong> 种。
+    </div>
+  </section>
+
+  <!-- 2. Identification results -->
+  <section class="section" id="sec-identification">
+    <div class="section-header">
+      <div class="section-title">识别结果</div>
+      <div class="section-title-en">Identification Results</div>
+    </div>
+
+    <div class="tab-bar">
+      <button class="tab-btn active" onclick="switchTab('species')">种水平 / Species</button>
+      <button class="tab-btn" onclick="switchTab('genus')">属水平 / Genus</button>
+    </div>
+
+    <div class="tab-panel active" id="tab-species">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Type <span class="th-cn">类型</span></th>
+              <th>Scientific Name <span class="th-cn">拉丁名</span></th>
+              <th>Chinese Name <span class="th-cn">中文名</span></th>
+              <th>Real Reads <span class="th-cn">比对序列数</span></th>
+              <th>Est. Reads <span class="th-cn">估算序列数</span></th>
+              <th>Abundance <span class="th-cn">相对丰度</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in species_rows %}
+            <tr>
+              <td>{{ loop.index }}</td>
+              <td><span class="badge badge-{{ row.type_class }}">{{ row.type }}</span></td>
+              <td><em>{{ row.name }}</em></td>
+              <td>{{ row.name_cn }}</td>
+              <td>{{ row.real_reads }}</td>
+              <td>{{ row.est_reads }}</td>
+              <td>
+                {{ row.abundance }}
+                <div class="abund-bar-wrap">
+                  <div class="abund-bar" style="width: {{ row.abundance_pct }}%"></div>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="tab-genus">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Type <span class="th-cn">类型</span></th>
+              <th>Genus <span class="th-cn">属名</span></th>
+              <th>Real Reads <span class="th-cn">比对序列数</span></th>
+              <th>Est. Reads <span class="th-cn">估算序列数</span></th>
+              <th>Abundance <span class="th-cn">相对丰度</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in genus_rows %}
+            <tr>
+              <td>{{ loop.index }}</td>
+              <td><span class="badge badge-{{ row.type_class }}">{{ row.type }}</span></td>
+              <td><em>{{ row.name }}</em></td>
+              <td>{{ row.real_reads }}</td>
+              <td>{{ row.est_reads }}</td>
+              <td>
+                {{ row.abundance }}
+                <div class="abund-bar-wrap">
+                  <div class="abund-bar" style="width: {{ row.abundance_pct }}%"></div>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Krona chart -->
+  <section class="section" id="sec-krona">
+    <div class="section-header">
+      <div class="section-title">物种分布（Krona）</div>
+      <div class="section-title-en">Taxonomy Distribution</div>
+    </div>
+    <div class="krona-wrap">
+      <iframe srcdoc="{{ krona_html | e }}" title="Krona taxonomy chart"></iframe>
+    </div>
+  </section>
+
+  <div class="footer">
+    宏基因组分析报告 · {{ sample_id }} · 生成时间：{{ generated_at }}
+  </div>
+</main>
+
+<script>
+function scrollToSection(id) {
+  document.getElementById(id).scrollIntoView({ behavior: 'smooth' });
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  event.currentTarget.classList.add('active');
+}
+
+// Highlight active nav on scroll
+window.addEventListener('scroll', () => {
+  const sections = ['sec-summary', 'sec-identification', 'sec-krona'];
+  const navItems = document.querySelectorAll('.nav-item');
+  let current = 0;
+  sections.forEach((id, i) => {
+    const el = document.getElementById(id);
+    if (el && el.getBoundingClientRect().top < 100) current = i;
+  });
+  navItems.forEach((el, i) => el.classList.toggle('active', i === current));
+});
+</script>
+</body>
+</html>

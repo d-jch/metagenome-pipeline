@@ -1,0 +1,13 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Pipeline results (large files)
+result/
+
+# Input FASTQ data
+*.fastq.gz
+
+# fastp HTML (use JSON instead)
+*_fastp.html
